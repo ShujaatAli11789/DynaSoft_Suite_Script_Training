@@ -39,10 +39,10 @@ define(["N/ui/dialog", "N/log"], function (dialog, log) {
 
     let digitsOnly = phoneNum.startsWith("+") ? phoneNum.slice(1) : phoneNum;
 
-    if (digitsOnly.length < 10) {
+    if (digitsOnly.length < 10 || digitsOnly.length > 15) {
       return {
         isValid: false,
-        message: "Phone Number must be at least 10 digits.",
+        message: "Phone Number must be at least 10 to 15 digits.",
       };
     }
 
