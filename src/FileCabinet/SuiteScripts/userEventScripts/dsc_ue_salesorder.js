@@ -72,6 +72,9 @@ define(["N/ui/serverWidget", "N/search", "N/runtime", "N/record"], function (
         let totalAmount = 0;
         let totalQuantity = 0;
 
+        let totalItems = [];
+        let totalItemsType = [];
+
         for (let i = 0; i < lineCount; i++) {
           const lineItemQty =
             Number(
@@ -92,6 +95,31 @@ define(["N/ui/serverWidget", "N/search", "N/runtime", "N/record"], function (
               }),
             ) || 0;
           totalAmount += lineItemAmount;
+          const lineItemId = salesOrder.getSublistValue({
+            sublistId: "item",
+            fieldId: "item",
+            line: i,
+          });
+          const lineItemType = salesOrder.getSublistValue({
+            sublistId: "item",
+            fieldId: "itemtype",
+            line: i,
+          });
+
+          if (lineItemId) {
+            log.debug({
+              title: title + "line item id",
+              details: lineItemId,
+            });
+            totalItems.push(lineItemId);
+          }
+          if (lineItemType) {
+            log.debug({
+              title: title + "line item id",
+              details: lineItemType,
+            });
+            totalItemsType.push(lineItemType);
+          }
         }
 
         salesOrder.setValue({
@@ -105,6 +133,17 @@ define(["N/ui/serverWidget", "N/search", "N/runtime", "N/record"], function (
         salesOrder.setValue({
           fieldId: "custbody_so_total_amount",
           value: totalAmount,
+        });
+        let uniqueItems = new Set(totalItems);
+        let uniqueItemsTypes = new Set(totalItemsType);
+
+        salesOrder.setValue({
+          fieldId: "custbody_dsc_unique_items",
+          value: uniqueItems.size,
+        });
+        salesOrder.setValue({
+          fieldId: "custbody_dsc_unique_items_types",
+          value: uniqueItemsTypes.size,
         });
 
         const customerId = salesOrder.getValue({
