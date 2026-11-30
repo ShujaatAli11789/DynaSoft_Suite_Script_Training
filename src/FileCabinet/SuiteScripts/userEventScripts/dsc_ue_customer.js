@@ -3,10 +3,10 @@
  * @NScriptType UserEventScript
  */
 
-define(["N/email", "N/runtime", "N/search", "./dsc_email_template"], function (
+define(["N/email", "N/runtime", "N/record", "./dsc_email_template"], function (
   email,
   runtime,
-  search,
+  record,
   emailTemplate,
 ) {
   function afterSubmit(context) {
@@ -18,8 +18,13 @@ define(["N/email", "N/runtime", "N/search", "./dsc_email_template"], function (
       ) {
         return;
       }
-
       const customer = context.newRecord;
+      const emailAlreadySent = customer.getValue({
+        fieldId: "custentity_dsc_email_sent",
+      });
+
+      if (emailAlreadySent == true) return;
+
       const customerStatus = customer.getValue({ fieldId: "entitystatus" });
       const customerEmail = customer.getValue({ fieldId: "email" });
       const senderId = runtime.getCurrentScript().getParameter({
@@ -28,24 +33,12 @@ define(["N/email", "N/runtime", "N/search", "./dsc_email_template"], function (
 
       if (!senderId || !customerEmail || customerStatus != 13) return;
 
-      const welcomeMessageSearch = search.create({
-        type: search.Type.MESSAGE,
-        filters: [
-          ["recipient", "anyof", customer.id],
-          "AND",
-          ["subject", "contains", "Welcome aboard"],
-        ],
-      });
-
-      const alreadySentCount = welcomeMessageSearch.runPaged().count;
-      if (alreadySentCount > 0) return;
-
       const isPerson = customer.getValue({ fieldId: "isperson" });
       let name = "";
       if (isPerson === "T") {
         const salutation = customer.getValue({ fieldId: "salutation" });
         const firstName = customer.getValue({ fieldId: "firstname" });
-        name = `${salutation ? salutation : ""}${firstName}`.trim();
+        name = `${salutation ? salutation + " " : ""}${firstName}`.trim();
       } else if (isPerson == "F") {
         name = customer.getValue({
           fieldId: "companyname",
@@ -67,6 +60,13 @@ define(["N/email", "N/runtime", "N/search", "./dsc_email_template"], function (
         subject: "Welcome aboard",
         relatedRecords: {
           entityId: customer.id,
+        },
+      });
+      record.submitFields({
+        type: record.Type.CUSTOMER,
+        id: customer.id,
+        values: {
+          custentity_dsc_email_sent: true,
         },
       });
     } catch (error) {
